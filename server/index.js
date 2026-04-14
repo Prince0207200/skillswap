@@ -4,7 +4,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
-
+const client = require('prom-client');
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const swapRoutes = require('./routes/swaps');
@@ -12,7 +12,13 @@ const skillRoutes = require('./routes/skills');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const collectDefaultMetrics = client.collectDefaultMetrics;
+collectDefaultMetrics();
 
+const httpRequestCounter = new client.Counter({
+  name: 'http_requests_total',
+  help: 'Total number of HTTP requests'
+});
 // Fix: Trust proxy for rate limiting (prevents X-Forwarded-For warning)
 app.set('trust proxy', 1);
 
@@ -33,7 +39,10 @@ app.use(express.urlencoded({ extended: true }));
 
 // Static files for profile photos
 app.use('/uploads', express.static('uploads'));
-
+app.use((req, res, next) => {
+  httpRequestCounter.inc();
+  next();
+});
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -41,6 +50,10 @@ app.use('/api/swaps', swapRoutes);
 app.use('/api/skills', skillRoutes);
 
 // Health check endpoint
+app.get('/metrics', async (req, res) => {
+  res.set('Content-Type', client.register.contentType);
+  res.end(await client.register.metrics());
+});
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Skill Swap Platform API is running' });
 });

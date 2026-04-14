@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+      - name: backend
+        image: skillswap-backend
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 5000
+        env:
+        - name: NODE_ENV
+          value: "development"
+        - name: PORT
+          value: "5000"
+        - name: MONGODB_URI
+          value: "mongodb+srv://princegupta1455_db_user:prince123@cluster0.xyja3vy.mongodb.net/?appName=Cluster0"
+        - name: JWT_SECRET
+          value: "your_super_secret_jwt_key_change_in_production"
+        - name: ADMIN_ID
+          value: "princegupta1455@gmail.com"
+        - name: ADMIN_PASS
+          value: "12345678"
